@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Winning Unpacker v2.4 — Tauri Desktop</title>
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F7F5F0;
+      --bg-surface: #EFECE5;
+      --bg-elevated: #FDFCFA;
+      --text-primary: #151412;
+      --text-secondary: #5A5750;
+      --text-faint: #7F7B72;
+      --border-hairline: #DDD9CF;
+      --border-strong: #C6C0B2;
+      --specular-top: rgba(255, 255, 255, 0.9);
+      --shadow-card: 0 1px 3px rgba(20, 18, 15, 0.06), 0 6px 18px rgba(20, 18, 15, 0.05);
+      --accent-emerald: #1B7F54;
+      --accent-emerald-soft: rgba(27, 127, 84, 0.12);
+      --accent-crimson: #B43838;
+      --accent-crimson-soft: rgba(180, 56, 56, 0.12);
+    }
+
+    html.dark {
+      --bg-canvas: #09090B;
+      --bg-surface: #141418;
+      --bg-elevated: #1D1D24;
+      --text-primary: #F4F1EB;
+      --text-secondary: #BDB9AF;
+      --text-faint: #8E8A80;
+      --border-hairline: #2C2C36;
+      --border-strong: #464654;
+      --specular-top: rgba(255, 255, 255, 0.11);
+      --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.35);
+      --accent-emerald: #34B37B;
+      --accent-emerald-soft: rgba(52, 179, 123, 0.16);
+      --accent-crimson: #E06363;
+      --accent-crimson-soft: rgba(224, 99, 99, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(ellipse 80% 35% at 50% -10%, rgba(52, 179, 123, 0.06), transparent 65%);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .font-serif { font-family: 'Source Serif 4', Georgia, serif; }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .micro-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-faint);
+      display: inline-block;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 58px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+      backdrop-filter: blur(12px);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      height: 100%;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+    .brand-icon { width: 26px; height: 26px; border-radius: 6px; display: block; }
+    .brand-mark {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-weight: 600;
+      font-size: 18.5px;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .brand-dot { color: var(--accent-emerald); }
+    .crumb-sep { color: var(--text-faint); font-family: 'JetBrains Mono', monospace; }
+    .crumb-text { color: var(--text-secondary); font-size: 13.5px; }
+
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.8px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 var(--specular-top);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .btn:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+    .btn-sm { height: 29px; padding: 0 10px; font-size: 12px; }
+    .btn-primary {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: #07130D;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+    }
+    .btn-danger {
+      color: var(--accent-crimson);
+      border-color: color-mix(in srgb, var(--accent-crimson) 45%, var(--border-hairline));
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      color: var(--text-faint);
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 336px 1fr;
+      align-items: start;
+    }
+    body.focus-mode .shell { grid-template-columns: 1fr; }
+    body.focus-mode .sidebar { display: none; }
+
+    .sidebar {
+      position: sticky;
+      top: 58px;
+      height: calc(100vh - 58px);
+      border-right: 1px solid var(--border-hairline);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      background: color-mix(in srgb, var(--bg-canvas) 92%, var(--bg-surface));
+      overflow: hidden;
+    }
+    .main {
+      padding: 24px 28px 64px;
+      min-width: 0;
+      min-height: calc(100vh - 58px);
+    }
+
+    .editorial-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow-card);
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .input, .select {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+    .input:focus, .select:focus { border-color: var(--accent-emerald); }
+    .input-mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+
+    .dropzone {
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 13px 10px;
+      text-align: center;
+      background: var(--bg-surface);
+      box-shadow: inset 0 1px 0 var(--specular-top);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--accent-emerald);
+      background: var(--bg-elevated);
+    }
+    .dropzone-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 15.5px;
+      font-weight: 500;
+      margin: 2px 0 1px;
+    }
+    .dropzone-sub { font-size: 12px; color: var(--text-secondary); }
+
+    .lib-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .lib-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .lib-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      box-shadow: inset 0 1px 0 var(--specular-top);
+      transition: all 0.16s ease;
+    }
+    .lib-row:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+    .lib-row.active {
+      background: var(--bg-elevated);
+      border-color: var(--accent-emerald);
+      border-left: 3px solid var(--accent-emerald);
+    }
+    .lib-check { cursor: pointer; accent-color: var(--accent-emerald); flex-shrink: 0; }
+    .lib-btn {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .lib-name {
+      font-size: 13.2px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lib-meta {
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-faint);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .batch-bar {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .batch-bar.show { display: flex; }
+    .batch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .storage-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.2px;
+      color: var(--text-secondary);
+      padding: 5px 0;
+      border-bottom: 1px dashed var(--border-hairline);
+    }
+    .storage-row:last-of-type { border-bottom: none; }
+
+    .callout {
+      border-radius: 8px;
+      padding: 11px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-left: 3px solid var(--accent-emerald);
+      font-size: 13.5px;
+      color: var(--text-primary);
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+      display: none;
+    }
+    .callout.show { display: block; }
+    .callout.error { border-left-color: var(--accent-crimson); }
+
+    .hero-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 20px;
+    }
+    .hero-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin: 4px 0 4px;
+      line-height: 1.2;
+    }
+    .hero-sub { color: var(--text-secondary); font-size: 13.5px; margin: 0; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .metric-val {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 21px;
+      font-weight: 500;
+      margin: 4px 0 2px;
+    }
+    .metric-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+    }
+    .badge-emerald {
+      color: var(--accent-emerald);
+      background: var(--accent-emerald-soft);
+      border-color: color-mix(in srgb, var(--accent-emerald) 40%, transparent);
+    }
+    .badge-crimson {
+      color: var(--accent-crimson);
+      background: var(--accent-crimson-soft);
+      border-color: color-mix(in srgb, var(--accent-crimson) 40%, transparent);
+    }
+
+    .section-block {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 19.5px;
+      font-weight: 500;
+      margin: 2px 0 0;
+    }
+
+    .sheets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .media-frame {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: zoom-in;
+      box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow-card);
+      transition: border-color 0.16s ease;
+    }
+    .media-frame:hover { border-color: var(--border-strong); }
+    .media-frame img { width: 100%; display: block; object-fit: cover; }
+    .media-caption {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border-hairline);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.2px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .kf-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+      gap: 10px;
+    }
+    .kf-strip .media-frame img { aspect-ratio: 9 / 12; object-fit: cover; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      background: var(--bg-surface);
+      box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow-card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-faint);
+      background: var(--bg-elevated);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+    }
+    tbody tr:nth-child(even) td {
+      background: color-mix(in srgb, var(--bg-elevated) 28%, transparent);
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: color-mix(in srgb, var(--bg-elevated) 72%, transparent); }
+
+    .code-box {
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      background: var(--bg-surface);
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 var(--specular-top), var(--shadow-card);
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+    }
+    .code-pre {
+      margin: 0;
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.2px;
+      line-height: 1.62;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      max-height: 400px;
+      overflow: auto;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .cmd-dialog {
+      width: 100%;
+      max-width: 600px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      box-shadow: inset 0 1px 0 var(--specular-top), 0 24px 64px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .bench-dialog { max-width: 860px; }
+    .settings-body {
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+    .cmd-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-bottom: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14.5px;
+      outline: none;
+    }
+    .cmd-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+    .cmd-row {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .cmd-row:hover, .cmd-row.selected { background: var(--bg-surface); }
+
+    .lightbox-img {
+      max-width: 94vw;
+      max-height: 90vh;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .empty-state { max-width: 62ch; margin: 48px auto; text-align: center; }
+    .inline-row { display: flex; gap: 8px; align-items: center; }
+    .checkbox-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .checkbox-row label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .link-semantic {
+      color: var(--accent-emerald);
+      text-decoration: underline;
+      text-decoration-style: dashed;
+      text-underline-offset: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border-hairline); }
+    }
+    .win-controls { display: none; align-items: center; gap: 4px; margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--border); }
+  .win-btn { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; color: var(--text-muted); border-radius: 6px; font-size: 13px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .win-btn:hover { background: var(--surface-2, rgba(255,255,255,0.08)); color: var(--text); }
+  .win-btn-close:hover { background: #dc2626; color: #fff; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/icon.png" alt="Logo" class="brand-icon" onerror="this.style.display='none'" />
+        <span class="brand-mark">Unpacker<span class="brand-dot">.</span></span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-text" id="activeCrumb">v2.4 · Tauri Desktop</span>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="btnBenchmark" title="Tổng hợp Winning DNA từ thư viện">Benchmark</button>
+        <button class="btn" id="btnCmd" title="Mở tìm nhanh"><span>Tìm kiếm</span> <kbd>⌘K</kbd></button>
+        <button class="btn" id="btnSettings" title="Mở cài đặt (phím ,)"><span>Cài đặt</span> <kbd>,</kbd></button>
+        <button class="btn" id="btnFocus" title="Ẩn cột trái để xem rộng (phím F)"><span>Focus</span> <kbd>F</kbd></button>
+        <button class="btn" id="btnTheme" title="Đổi giao diện Sáng / Tối">Dark</button>
+        <div class="win-controls" id="winControls">
+          <button class="win-btn" id="winMin" title="Thu nhỏ">—</button>
+          <button class="win-btn" id="winMax" title="Phóng to / Thu gọn">□</button>
+          <button class="win-btn win-btn-close" id="winClose" title="Đóng">×</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div>
+        <span class="micro-label">[ THÊM VIDEO CẦN BÓC ]</span>
+        <div class="dropzone" id="dropzone" style="margin-top: 6px;">
+          <input type="file" id="fileInput" accept=".mp4,.mov,.mkv,.webm" multiple hidden />
+          <div class="dropzone-title">Kéo thả 1 hoặc nhiều .mp4</div>
+          <div class="dropzone-sub">Bóc cùng lúc nhiều video dễ dàng</div>
+        </div>
+        <div class="inline-row" style="margin-top: 8px;">
+          <input type="text" id="folderInput" class="input input-mono" placeholder="Hoặc dán thư mục: C:\Chorme Download" />
+          <button class="btn btn-primary" id="btnRunFolder">Bóc</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">
+          <span class="micro-label">[ CHẾ ĐỘ BÓC VIDEO ]</span>
+          <a class="link-semantic" id="linkAdvSettings">Chỉnh thêm ⚙</a>
+        </div>
+        <select id="modeSelect" class="select">
+          <option value="balanced">Chuẩn nhất (Khuyên dùng · Vừa nét vừa nhanh)</option>
+          <option value="ultra">Siêu kỹ (Cảnh chuyển nhanh · Nhiều ảnh hơn)</option>
+          <option value="fast">Quét nhanh (Bóc hàng loạt 20–50 video)</option>
+        </select>
+      </div>
+
+      <div class="lib-wrap">
+        <div class="field-label">
+          <span class="micro-label">[ VIDEO ĐÃ BÓC · <span id="libCount">0</span> ]</span>
+          <label style="font-size:11.5px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" id="chkSelectAll" class="lib-check" /> Chọn hết
+          </label>
+        </div>
+        <div class="lib-list" id="libraryList"></div>
+
+        <div class="batch-bar" id="batchBar">
+          <div class="field-label" style="margin-bottom:2px;">
+            <span class="micro-label">[ ĐANG CHỌN: <span id="batchCount">0</span> VIDEO ]</span>
+            <a class="link-semantic" id="btnClearSel">Bỏ chọn</a>
+          </div>
+          <div class="batch-grid">
+            <button class="btn btn-sm btn-primary" id="btnBatchZipAi" title="Tải ZIP nhẹ (pack_for_ai.md + contact_sheet + benchmark) đưa cho AI">ZIP AI nhẹ</button>
+            <button class="btn btn-sm" id="btnBatchZipFull" title="Tải ZIP đầy đủ (+ ảnh nét từng cảnh + meta.json)">ZIP Full</button>
+          </div>
+          <button class="btn btn-sm" id="btnBatchPrompt" style="width:100%;">Copy Prompt Gộp (Antigravity)</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="callout" id="statusCallout"></div>
+
+      <div id="emptyState" class="empty-state">
+        <span class="micro-label">[ TAURI DESKTOP · V2.4 ]</span>
+        <h1 class="hero-title" style="margin-top: 8px;">Video Winning Unpacker</h1>
+        <p class="hero-sub">
+          Kéo thả 1 hoặc nhiều video <code>.mp4</code> ở cột trái để bóc gọn thành
+          <code>pack_for_ai.md</code> + <code>contact_sheet.jpg</code> + <code>keyframes_start/</code>
+          (kèm đọc chữ màn hình, góc máy, hướng chuyển động, nhịp âm thanh). Tick nhiều video để xuất 1 cục <code>.zip</code>.
+        </p>
+      </div>
+
+      <div id="detailView" style="display: none;">
+        <div class="hero-head">
+          <div>
+            <span class="micro-label" id="detailTypeBadge">[ GROW &lt;60S ]</span>
+            <h1 class="hero-title" id="detailTitle">—</h1>
+            <p class="hero-sub font-mono" style="font-size: 12px;" id="detailPath">—</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="btnCopyPrompt">Copy Prompt AI</button>
+            <button class="btn" id="btnDlAi" title="Chỉ tải pack_for_ai.md + contact_sheet_*.jpg (~400KB)">ZIP AI nhẹ</button>
+            <button class="btn" id="btnDlFull" title="Tải toàn bộ gói + keyframes_start/ + meta.json">ZIP Full</button>
+            <button class="btn" id="btnOpenDir" title="Mở thư mục chứa file trên máy tính">Mở Folder</button>
+            <button class="btn btn-danger" id="btnDeleteItem" title="Xóa gói này khỏi máy">Xóa</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid" id="metricsGrid"></div>
+
+        <div class="editorial-card" id="ocrHookBanner" style="display:none; margin-bottom: 20px; border-left: 3px solid var(--accent-emerald);">
+          <span class="micro-label">[ CHỮ HIỆN TRÊN MÀN HÌNH · 3.5 GIÂY ĐẦU ]</span>
+          <div id="ocrHookText" style="margin-top: 4px; font-weight: 500;"></div>
+        </div>
+
+        <section class="section-block">
+          <div class="section-head">
+            <div>
+              <span class="micro-label">[ BẢNG ẢNH TỔNG HỢP ]</span>
+              <h2 class="section-title">Hook Zone &amp; Body Timeline</h2>
+            </div>
+            <span class="micro-label">BẤM ẢNH ĐỂ PHÓNG TO</span>
+          </div>
+          <div class="sheets-grid" id="sheetsGrid"></div>
+        </section>
+
+        <section class="section-block">
+          <div class="section-head">
+            <div>
+              <span class="micro-label">[ BẢNG TỪNG CẢNH (SHOT-BY-SHOT) ]</span>
+              <h2 class="section-title">Góc máy · Hướng camera · Âm thanh · Lời thoại &amp; Chữ màn hình</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cảnh</th>
+                  <th>Thời gian</th>
+                  <th>Góc máy &amp; Ánh sáng</th>
+                  <th>Chuyển động máy</th>
+                  <th>Âm thanh &amp; SFX</th>
+                  <th>WPS</th>
+                  <th>Lời thoại</th>
+                  <th>Chữ màn hình</th>
+                  <th>Ảnh đầu cảnh</th>
+                </tr>
+              </thead>
+              <tbody id="shotsTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section-block">
+          <div class="section-head">
+            <div>
+              <span class="micro-label">[ KEYFRAMES_START · ẢNH GỐC ]</span>
+              <h2 class="section-title">Ảnh Đầu Cảnh Nét Nhất (Full-Res)</h2>
+            </div>
+          </div>
+          <div class="kf-strip" id="keyframesStrip"></div>
+        </section>
+
+        <section class="section-block">
+          <div class="code-box">
+            <div class="code-header">
+              <span class="micro-label">MARKDOWN · PACK_FOR_AI.MD</span>
+              <div class="toolbar">
+                <button class="btn btn-sm" id="btnCopyCode">Copy</button>
+              </div>
+            </div>
+            <pre class="code-pre" id="rawPackMd"></pre>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal (Plain 5th-grade Vietnamese labels) -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="cmd-dialog">
+      <div class="code-header">
+        <div>
+          <span class="micro-label">[ CÀI ĐẶT · KHÓA AI &amp; BỘ NHỚ ]</span>
+          <div class="font-serif" style="font-size:18.5px;font-weight:500;">Cài đặt hệ thống &amp; Dọn máy</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeAllModals()">Đóng <kbd>ESC</kbd></button>
+      </div>
+      <div class="settings-body">
+        <div class="editorial-card">
+          <div class="field-label">
+            <span class="micro-label">[ CHÌA KHÓA GROQ (NGHE LỜI THOẠI) ]</span>
+            <a class="link-semantic" href="https://console.groq.com/keys" target="_blank" rel="noopener">Lấy key miễn phí ↗</a>
+          </div>
+          <div class="inline-row">
+            <input type="password" id="groqKeyInput" class="input input-mono" placeholder="gsk_... (chỉ lưu ngay trên máy của bạn)" />
+            <button class="btn btn-sm btn-danger" id="btnClearKey">Xóa</button>
+          </div>
+          <div style="font-size:12px;color:var(--text-faint);margin-top:6px;" id="keyStatusText">
+            Key chỉ lưu ngay trên máy bạn để nghe và chép lại lời thoại trong video.
+          </div>
+        </div>
+
+        <div class="editorial-card">
+          <div class="field-label">
+            <span class="micro-label">[ TÙY CHỌN BÓC NÂNG CAO ]</span>
+          </div>
+          <div class="inline-row">
+            <label style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Độ nhạy cắt cảnh:</label>
+            <input type="number" id="thresholdInput" class="input input-mono" style="width:92px;" value="27.0" step="1" />
+            <span style="font-size:12px;color:var(--text-faint);">(27.0 chuẩn · 22.0 cắt kỹ hơn)</span>
+          </div>
+          <div class="checkbox-row">
+            <label><input type="checkbox" id="chkForce" /> Bóc lại từ đầu (không dùng lại bản bóc cũ)</label>
+            <label><input type="checkbox" id="chkNoAsr" /> Tắt nghe lời thoại (không gửi tiếng lên Groq)</label>
+            <label><input type="checkbox" id="chkNoOcr" /> Tắt đọc chữ trên màn hình (chạy nhanh hơn)</label>
+          </div>
+        </div>
+
+        <div class="editorial-card">
+          <div class="field-label">
+            <span class="micro-label">[ BỘ NHỚ &amp; DỌN DẸP ]</span>
+            <span class="micro-label" id="storageTotal">—</span>
+          </div>
+          <div class="storage-row"><span>Video đã bóc (<span id="stUnpCount">0</span> video)</span><span id="stUnpSize">0 B</span></div>
+          <div class="storage-row"><span>File tạm lúc kéo thả (<span id="stUpCount">0</span> file)</span><span id="stUpSize">0 B</span></div>
+          <div class="storage-row"><span>Bộ nhớ giao diện (WebView2 / Cache)</span><span id="stProfSize">0 B</span></div>
+          <div class="toolbar" style="margin-top:12px;">
+            <button class="btn btn-sm" id="btnOpenRoot">Mở thư mục unpacked/</button>
+            <button class="btn btn-sm" id="btnClearUploads">Dọn file tạm</button>
+            <button class="btn btn-sm" id="btnClearBrowser">Dọn cache giao diện</button>
+            <button class="btn btn-sm btn-danger" id="btnClearAll">Xóa sạch tất cả</button>
+            <button class="btn btn-sm btn-danger" id="btnShutdown" title="Tắt hẳn máy chủ nền Python đang chạy">Tắt hẳn ứng dụng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette (⌘K) -->
+  <div class="modal-backdrop" id="cmdModal">
+    <div class="cmd-dialog">
+      <input type="text" class="cmd-input" id="cmdInput" placeholder="Tìm video đã bóc hoặc gõ > để chạy lệnh nhanh..." />
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- Batch Benchmark Modal -->
+  <div class="modal-backdrop" id="benchModal">
+    <div class="cmd-dialog bench-dialog">
+      <div class="code-header" style="padding: 12px 16px;">
+        <div>
+          <span class="micro-label">[ LAYER 7 · BATCH WINNING DNA ]</span>
+          <div class="font-serif" style="font-size: 18px; font-weight: 500;" id="benchTitle">Batch Benchmark</div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="btnCopyBenchPrompt">Copy Prompt AI Studio</button>
+          <button class="btn" id="btnCopyBenchMd">Copy Markdown</button>
+          <button class="btn" onclick="closeAllModals()">Đóng</button>
+        </div>
+      </div>
+      <pre class="code-pre" id="benchPre" style="max-height: 68vh;"></pre>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div class="modal-backdrop" id="lightboxModal">
+    <img class="lightbox-img" id="lightboxImg" src="" alt="Preview" />
+  </div>
+
+  <script>
+    const state = {
+      library: [],
+      selectedSlugs: new Set(),
+      currentItem: null,
+      benchmark: null,
+      storage: null,
+      hasEnvKey: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showStatus(msg, isError = false) {
+      const el = $('statusCallout');
+      el.textContent = msg;
+      el.className = 'callout show' + (isError ? ' error' : '');
+    }
+
+    function renderStorage(st) {
+      if (!st) return;
+      state.storage = st;
+      $('storageTotal').textContent = st.total_human || '0 B';
+      $('stUnpCount').textContent = String(st.unpacked_count || 0);
+      $('stUnpSize').textContent = st.unpacked_human || '0 B';
+      $('stUpCount').textContent = String(st.uploads_count || 0);
+      $('stUpSize').textContent = st.uploads_human || '0 B';
+      $('stProfSize').textContent = st.profile_human || '0 B';
+    }
+
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'light') {
+        html.classList.remove('dark');
+        $('btnTheme').textContent = 'Light';
+      } else {
+        html.classList.add('dark');
+        $('btnTheme').textContent = 'Dark';
+      }
+      localStorage.setItem('unpacker_theme', theme);
+    }
+
+    function toggleTheme() {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    }
+
+    function applyFocus(on) {
+      document.body.classList.toggle('focus-mode', on);
+      localStorage.setItem('unpacker_focus', on ? '1' : '0');
+    }
+
+    function initKey() {
+      const saved = localStorage.getItem('unpacker_groq_key') || '';
+      $('groqKeyInput').value = saved;
+      $('groqKeyInput').addEventListener('input', (e) => {
+        localStorage.setItem('unpacker_groq_key', e.target.value.trim());
+      });
+      $('btnClearKey').addEventListener('click', () => {
+        $('groqKeyInput').value = '';
+        localStorage.removeItem('unpacker_groq_key');
+        showStatus('Đã xóa Groq API key khỏi trình duyệt.');
+      });
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      const data = await res.json();
+      state.hasEnvKey = data.has_env_groq_key;
+      if (state.hasEnvKey) {
+        $('keyStatusText').textContent = 'Đã tự nhận GROQ_API_KEY trong file .env (nếu muốn đổi key khác thì dán ở ô trên).';
+      }
+    }
+
+    function updateBatchBar() {
+      const count = state.selectedSlugs.size;
+      $('batchCount').textContent = String(count);
+      $('batchBar').classList.toggle('show', count > 0);
+      $('chkSelectAll').checked = state.library.length > 0 && count === state.library.length;
+    }
+
+    async function loadLibrary(selectSlug = null) {
+      const res = await fetch('/api/library');
+      const data = await res.json();
+      state.library = data.items || [];
+      const validSlugs = new Set(state.library.map((i) => i.slug));
+      for (const s of [...state.selectedSlugs]) {
+        if (!validSlugs.has(s)) state.selectedSlugs.delete(s);
+      }
+      renderStorage(data.storage);
+      renderLibrary();
+      updateBatchBar();
+      if (selectSlug) {
+        await selectItem(selectSlug);
+      } else if (state.library.length === 0) {
+        state.currentItem = null;
+        $('detailView').style.display = 'none';
+        $('emptyState').style.display = 'block';
+        $('activeCrumb').textContent = 'v2.4 · Tauri Desktop';
+      } else if (!state.currentItem) {
+        await selectItem(state.library[0].slug);
+      }
+    }
+
+    function renderLibrary() {
+      const container = $('libraryList');
+      $('libCount').textContent = String(state.library.length);
+      if (!state.library.length) {
+        container.innerHTML = '<div style="font-size:12.5px;color:var(--text-faint);padding:8px 2px;">Chưa có video nào được bóc.</div>';
+        return;
+      }
+      container.innerHTML = state.library.map((item) => {
+        const active = state.currentItem && state.currentItem.slug === item.slug ? 'active' : '';
+        const checked = state.selectedSlugs.has(item.slug) ? 'checked' : '';
+        return `
+          <div class="lib-row ${active}">
+            <input type="checkbox" class="lib-check" data-slug="${item.slug}" ${checked} />
+            <button class="lib-btn" data-slug="${item.slug}">
+              <div class="lib-name">${item.filename}</div>
+              <div class="lib-meta">
+                <span>${item.duration}s · ${item.shots_count} cảnh</span>
+                <span>${item.avg_wps} wps</span>
+              </div>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.lib-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectItem(btn.dataset.slug));
+      });
+      container.querySelectorAll('.lib-check').forEach((chk) => {
+        chk.addEventListener('change', (e) => {
+          const slug = e.target.dataset.slug;
+          if (e.target.checked) state.selectedSlugs.add(slug);
+          else state.selectedSlugs.delete(slug);
+          updateBatchBar();
+        });
+      });
+    }
+
+    async function selectItem(slug) {
+      const res = await fetch(`/api/item/${encodeURIComponent(slug)}`);
+      if (!res.ok) return;
+      const item = await res.json();
+      state.currentItem = item;
+      renderLibrary();
+      renderDetail(item);
+    }
+
+    function renderDetail(item) {
+      $('emptyState').style.display = 'none';
+      $('detailView').style.display = 'block';
+
+      const meta = item.meta;
+      const tel = meta.telemetry || {};
+      const tr = meta.transcript || {};
+      const sh = meta.shots_summary || {};
+      const shots = meta.shots || [];
+
+      $('activeCrumb').textContent = tel.filename || item.slug;
+      $('detailTypeBadge').textContent = `[ ${tel.video_type || 'VIDEO'} · ${(meta.profile || 'BALANCED').toUpperCase()} ]`;
+      $('detailTitle').textContent = tel.filename || item.slug;
+      $('detailPath').textContent = item.output_dir;
+
+      const fwText = tel.first_word_delay !== null && tel.first_word_delay !== undefined ? `${tel.first_word_delay}s` : 'N/A';
+      const fwBadge = tel.first_word_warning
+        ? '<span class="badge badge-crimson">DEAD AIR WARN</span>'
+        : '<span class="badge badge-emerald">INSTANT</span>';
+      const sfxCount = (tel.sfx_spikes || []).length;
+
+      $('metricsGrid').innerHTML = `
+        <div class="editorial-card">
+          <span class="micro-label">[ THỜI LƯỢNG &amp; KHUNG ]</span>
+          <div class="metric-val">${tel.duration || 0}s</div>
+          <div class="metric-sub">${tel.width || 0}×${tel.height || 0} (${tel.aspect_ratio || '—'})</div>
+        </div>
+        <div class="editorial-card">
+          <span class="micro-label">[ SỐ CẢNH &amp; NHỊP CẮT ]</span>
+          <div class="metric-val">${sh.total_shots || 0} cảnh</div>
+          <div class="metric-sub">TB ${sh.average_shot_length || 0}s / cảnh</div>
+        </div>
+        <div class="editorial-card">
+          <span class="micro-label">[ TỐC ĐỘ NÓI ]</span>
+          <div class="metric-val">${tr.avg_wps || 0} wps</div>
+          <div class="metric-sub">${tr.pacing_label || '—'}</div>
+        </div>
+        <div class="editorial-card">
+          <span class="micro-label">[ TIẾNG ĐẦU &amp; SFX ]</span>
+          <div class="metric-val">${fwText}</div>
+          <div class="metric-sub">${fwBadge} · ${sfxCount} SFX</div>
+        </div>
+        <div class="editorial-card">
+          <span class="micro-label">[ KIỂU HOOK ]</span>
+          <div class="metric-val" style="font-size:15px;padding-top:4px;">${tr.hook_tag || '—'}</div>
+          <div class="metric-sub">${tr.language || '—'}</div>
+        </div>
+      `;
+
+      if (meta.visual_hook_ocr) {
+        $('ocrHookBanner').style.display = 'block';
+        $('ocrHookText').textContent = `"${meta.visual_hook_ocr}"`;
+      } else {
+        $('ocrHookBanner').style.display = 'none';
+      }
+
+      $('sheetsGrid').innerHTML = (item.contact_sheet_urls || []).map((url) => {
+        const name = url.split('/').pop();
+        return `
+          <div class="media-frame" onclick="openLightbox('${url}')">
+            <img src="${url}?t=${Date.now()}" alt="${name}" loading="lazy" />
+            <div class="media-caption"><span>${name}</span><span>PHÓNG TO ↗</span></div>
+          </div>
+        `;
+      }).join('') || '<div class="metric-sub">Không có contact sheet.</div>';
+
+      $('shotsTbody').innerHTML = shots.map((s) => {
+        const warnBadges = [
+          s.static_risk ? '<span class="badge badge-crimson">STATIC_RISK</span>' : '',
+          s.mute_scrub_warn ? '<span class="badge badge-crimson">MUTE-SCRUB</span>' : '',
+        ].filter(Boolean).join(' ');
+        const sfxTxt = (s.sfx_spikes || []).length
+          ? `<div style="font-size:10.8px;color:var(--accent-emerald);margin-top:2px;">SFX @ ${s.sfx_spikes.slice(0, 3).map((t) => t.toFixed(1) + 's').join(', ')}</div>`
+          : '';
+        const kfUrl = s.start_keyframe ? `/assets/${item.slug}/keyframes_start/${s.start_keyframe}` : '';
+        return `
+          <tr>
+            <td class="font-mono" style="color:var(--accent-emerald);font-weight:500;">${s.shot_id}</td>
+            <td class="font-mono" style="white-space:nowrap;">${s.start.toFixed(1)}s–${s.end.toFixed(1)}s<br><span style="color:var(--text-faint)">${s.duration.toFixed(1)}s</span></td>
+            <td><span class="badge badge-emerald">${s.shot_scale || '—'}</span><div style="font-size:11px;color:var(--text-faint);margin-top:3px;">${s.lighting_dna || ''}</div></td>
+            <td><span class="badge">${s.camera_motion}</span> ${warnBadges}</td>
+            <td class="font-mono" style="font-size:11.5px;">${s.audio_energy || '—'}${sfxTxt}</td>
+            <td class="font-mono">${s.wps.toFixed(1)}</td>
+            <td>${s.dialogue ? `"${s.dialogue}"` : '<span style="color:var(--text-faint)">—</span>'}</td>
+            <td>${s.on_screen_text ? `"${s.on_screen_text}"` : '<span style="color:var(--text-faint)">—</span>'}</td>
+            <td class="font-mono">${kfUrl ? `<a class="link-semantic" href="javascript:void(0)" onclick="openLightbox('${kfUrl}')">${s.start_keyframe}</a>` : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      $('keyframesStrip').innerHTML = (item.keyframe_urls || []).map((kf) => `
+        <div class="media-frame" onclick="openLightbox('${kf.url}')">
+          <img src="${kf.url}?t=${Date.now()}" alt="${kf.name}" loading="lazy" />
+          <div class="media-caption"><span>${kf.name}</span></div>
+        </div>
+      `).join('');
+
+      $('rawPackMd').textContent = item.pack_md || '';
+    }
+
+    async function copyText(text, btn, defaultLabel) {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Đã copy';
+      setTimeout(() => { btn.textContent = defaultLabel; }, 1400);
+    }
+
+    async function downloadBatchZip(pack) {
+      const slugs = [...state.selectedSlugs];
+      if (!slugs.length) return;
+      showStatus(`Đang nén gói ${pack === 'ai' ? 'AI nhẹ' : 'Full'} cho ${slugs.length} video...`);
+      try {
+        const res = await fetch('/api/download/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slugs, pack }),
+        });
+        if (!res.ok) throw new Error('Không thể tạo file ZIP gộp');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `batch_${slugs.length}videos_${pack}_pack.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showStatus(`Đã tải xong batch_${slugs.length}videos_${pack}_pack.zip (kèm batch_benchmark.md).`);
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    async function copyBatchPrompt() {
+      const slugs = [...state.selectedSlugs];
+      if (!slugs.length) return;
+      try {
+        const res = await fetch('/api/prompt/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slugs }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi tạo Prompt gộp');
+        await copyText(data.prompt, $('btnBatchPrompt'), 'Copy Prompt Gộp (Antigravity)');
+        showStatus(`Đã copy Prompt gộp cho ${data.count} video (kèm @batch_benchmark.md).`);
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    async function openExplorer(slug = null) {
+      try {
+        const res = await fetch('/api/open-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug }),
+        });
+        if (!res.ok) throw new Error('Không mở được thư mục');
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    async function clearCacheScope(scope, confirmMsg = null) {
+      if (confirmMsg && !window.confirm(confirmMsg)) return;
+      try {
+        const res = await fetch('/api/cache/clear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi dọn bộ nhớ');
+        showStatus(`Đã giải phóng ${data.freed_human}.`);
+        if (scope === 'all') {
+          state.currentItem = null;
+          state.selectedSlugs.clear();
+        }
+        await loadLibrary();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    async function shutdownApp() {
+      if (!window.confirm('Tắt hẳn ứng dụng và máy chủ nền đang chạy?')) return;
+      try {
+        await fetch('/api/shutdown', { method: 'POST' });
+        showStatus('Đã tắt máy chủ nền. Bạn có thể đóng cửa sổ này.');
+        setTimeout(() => window.close(), 350);
+      } catch (err) {
+        window.close();
+      }
+    }
+
+    async function deleteCurrentItem() {
+      if (!state.currentItem) return;
+      const slug = state.currentItem.slug;
+      if (!window.confirm(`Xóa vĩnh viễn gói "${slug}" khỏi máy?`)) return;
+      try {
+        const res = await fetch(`/api/item/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Không thể xóa');
+        state.currentItem = null;
+        state.selectedSlugs.delete(slug);
+        showStatus(`Đã xóa gói "${slug}".`);
+        await loadLibrary();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    async function runUpload(fileList) {
+      if (!fileList || !fileList.length) return;
+      showStatus(`Đang bóc ${fileList.length} video... vui lòng đợi vài giây.`);
+      const fd = new FormData();
+      for (const f of fileList) fd.append('files', f);
+      fd.append('mode', $('modeSelect').value);
+      fd.append('threshold', $('thresholdInput').value);
+      fd.append('force', $('chkForce').checked ? 'true' : 'false');
+      fd.append('skip_asr', $('chkNoAsr').checked ? 'true' : 'false');
+      fd.append('skip_ocr', $('chkNoOcr').checked ? 'true' : 'false');
+      fd.append('auto_clean_upload', 'true');
+      const key = $('groqKeyInput').value.trim();
+      if (key) fd.append('groq_api_key', key);
+
+      try {
+        const res = await fetch('/api/unpack/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi xử lý');
+        const okCount = (data.results || []).length;
+        const errCount = (data.errors || []).length;
+        if (okCount > 1) {
+          state.selectedSlugs.clear();
+          data.results.forEach((r) => state.selectedSlugs.add(r.slug));
+        }
+        showStatus(
+          `Hoàn tất ${okCount} video` + (errCount ? ` · ${errCount} lỗi: ${data.errors[0].error}` : ' (đã tự dọn file tạm).'),
+          errCount > 0 && okCount === 0
+        );
+        await loadLibrary(okCount ? data.results[0].slug : null);
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    async function runFolder() {
+      const folderPath = $('folderInput').value.trim();
+      if (!folderPath) {
+        showStatus('Hãy dán đường dẫn thư mục hoặc file .mp4 trên máy Windows.', true);
+        return;
+      }
+      showStatus(`Đang quét & bóc thư mục: ${folderPath}...`);
+      $('btnRunFolder').disabled = true;
+      try {
+        const res = await fetch('/api/unpack/folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder_path: folderPath,
+            mode: $('modeSelect').value,
+            threshold: parseFloat($('thresholdInput').value) || null,
+            force: $('chkForce').checked,
+            skip_asr: $('chkNoAsr').checked,
+            skip_ocr: $('chkNoOcr').checked,
+            groq_api_key: $('groqKeyInput').value.trim() || null,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi quét thư mục');
+        const okCount = (data.results || []).length;
+        if (okCount > 1) {
+          state.selectedSlugs.clear();
+          data.results.forEach((r) => state.selectedSlugs.add(r.slug));
+        }
+        showStatus(`Đã bóc xong ${okCount} video từ thư mục trên máy.`);
+        await loadLibrary(okCount ? data.results[0].slug : null);
+      } catch (err) {
+        showStatus(err.message, true);
+      } finally {
+        $('btnRunFolder').disabled = false;
+      }
+    }
+
+    async function openBenchmark() {
+      const slugs = state.selectedSlugs.size > 0 ? [...state.selectedSlugs] : null;
+      showStatus('Đang tổng hợp Batch Benchmark Winning DNA...');
+      try {
+        const res = await fetch('/api/benchmark', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slugs }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Không thể tổng hợp Benchmark');
+        state.benchmark = data;
+        $('benchTitle').textContent = `Batch Winning DNA (${data.summary.total_videos} videos)`;
+        $('benchPre').textContent = data.markdown;
+        $('benchModal').classList.add('open');
+        showStatus(`Đã xuất batch_benchmark.md tại ${data.md_path}`);
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }
+
+    function openSettings() {
+      fetch('/api/storage').then((r) => r.json()).then(renderStorage).catch(() => {});
+      $('settingsModal').classList.add('open');
+    }
+
+    function openLightbox(url) {
+      $('lightboxImg').src = url;
+      $('lightboxModal').classList.add('open');
+    }
+    window.openLightbox = openLightbox;
+
+    function openCmd() {
+      $('cmdModal').classList.add('open');
+      $('cmdInput').value = '';
+      renderCmdList('');
+      setTimeout(() => $('cmdInput').focus(), 20);
+    }
+
+    function closeAllModals() {
+      $('cmdModal').classList.remove('open');
+      $('benchModal').classList.remove('open');
+      $('settingsModal').classList.remove('open');
+      $('lightboxModal').classList.remove('open');
+    }
+    window.closeAllModals = closeAllModals;
+
+    function renderCmdList(query) {
+      const q = query.trim().toLowerCase();
+      const commands = [
+        { label: '> Mở Cài đặt (Khóa AI, Bộ nhớ, Độ nhạy cắt cảnh)', meta: 'PHÍM ,', run: () => openSettings() },
+        { label: '> Xuất Batch Benchmark Winning DNA', meta: 'LAYER 7', run: () => openBenchmark() },
+        { label: '> Mở thư mục unpacked/ trên máy tính', meta: 'FOLDER', run: () => openExplorer(null) },
+        { label: '> Dọn cache giao diện (giữ nguyên Key)', meta: 'CACHE', run: () => clearCacheScope('browser_cache') },
+        { label: '> Đổi giao diện Sáng / Tối', meta: 'THEME', run: () => toggleTheme() },
+        { label: '> Bật / tắt chế độ Focus', meta: 'PHÍM F', run: () => applyFocus(!document.body.classList.contains('focus-mode')) },
+      ];
+      if (state.currentItem) {
+        commands.unshift({
+          label: '> Copy Prompt Đưa Cho AI (@pack_for_ai.md)',
+          meta: 'CLIPBOARD',
+          run: () => navigator.clipboard.writeText(state.currentItem.ai_prompt),
+        });
+      }
+
+      const videos = state.library.map((it) => ({
+        label: it.filename,
+        meta: `${it.duration}s · ${it.shots_count} cảnh`,
+        run: () => selectItem(it.slug),
+      }));
+
+      const pool = q.startsWith('>') ? commands : [...videos, ...commands];
+      const cleanQ = q.replace(/^>\s*/, '');
+      const filtered = pool.filter((r) => r.label.toLowerCase().includes(cleanQ));
+
+      $('cmdList').innerHTML = filtered.map((r, i) => `
+        <button class="cmd-row ${i === 0 ? 'selected' : ''}" data-idx="${i}">
+          <span>${r.label}</span>
+          <span class="micro-label">${r.meta}</span>
+        </button>
+      `).join('');
+
+      $('cmdList').querySelectorAll('.cmd-row').forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          filtered[idx].run();
+          closeAllModals();
+        });
+      });
+    }
+
+    $('btnTheme').addEventListener('click', toggleTheme);
+    $('btnFocus').addEventListener('click', () => applyFocus(!document.body.classList.contains('focus-mode')));
+    $('btnCmd').addEventListener('click', openCmd);
+    $('btnSettings').addEventListener('click', openSettings);
+    $('linkAdvSettings').addEventListener('click', openSettings);
+    $('btnBenchmark').addEventListener('click', openBenchmark);
+    $('btnRunFolder').addEventListener('click', runFolder);
+    $('btnDeleteItem').addEventListener('click', deleteCurrentItem);
+    $('btnOpenDir').addEventListener('click', () => state.currentItem && openExplorer(state.currentItem.slug));
+    $('btnOpenRoot').addEventListener('click', () => openExplorer(null));
+    $('btnDlAi').addEventListener('click', () => {
+      if (state.currentItem) window.location.href = `/api/download/${encodeURIComponent(state.currentItem.slug)}?pack=ai`;
+    });
+    $('btnDlFull').addEventListener('click', () => {
+      if (state.currentItem) window.location.href = `/api/download/${encodeURIComponent(state.currentItem.slug)}?pack=full`;
+    });
+
+    $('chkSelectAll').addEventListener('change', (e) => {
+      if (e.target.checked) state.library.forEach((it) => state.selectedSlugs.add(it.slug));
+      else state.selectedSlugs.clear();
+      renderLibrary();
+      updateBatchBar();
+    });
+    $('btnClearSel').addEventListener('click', () => {
+      state.selectedSlugs.clear();
+      renderLibrary();
+      updateBatchBar();
+    });
+    $('btnBatchZipAi').addEventListener('click', () => downloadBatchZip('ai'));
+    $('btnBatchZipFull').addEventListener('click', () => downloadBatchZip('full'));
+    $('btnBatchPrompt').addEventListener('click', copyBatchPrompt);
+
+    $('btnClearUploads').addEventListener('click', () => clearCacheScope('uploads'));
+    $('btnClearBrowser').addEventListener('click', () => clearCacheScope('browser_cache'));
+    $('btnClearAll').addEventListener('click', () =>
+      clearCacheScope('all', 'Xóa SẠCH toàn bộ thư mục unpacked/ và file tạm? (.env và Groq Key vẫn được giữ nguyên)')
+    );
+    $('btnShutdown').addEventListener('click', shutdownApp);
+
+    $('cmdInput').addEventListener('input', (e) => renderCmdList(e.target.value));
+    ['cmdModal', 'benchModal', 'settingsModal'].forEach((id) => {
+      $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeAllModals(); });
+    });
+    $('lightboxModal').addEventListener('click', closeAllModals);
+
+    $('btnCopyPrompt').addEventListener('click', () => {
+      if (state.currentItem) copyText(state.currentItem.ai_prompt, $('btnCopyPrompt'), 'Copy Prompt AI');
+    });
+    $('btnCopyCode').addEventListener('click', () => {
+      if (state.currentItem) copyText(state.currentItem.pack_md, $('btnCopyCode'), 'Copy');
+    });
+    $('btnCopyBenchPrompt').addEventListener('click', () => {
+      if (state.benchmark) copyText(state.benchmark.ai_prompt, $('btnCopyBenchPrompt'), 'Copy Prompt AI Studio');
+    });
+    $('btnCopyBenchMd').addEventListener('click', () => {
+      if (state.benchmark) copyText(state.benchmark.markdown, $('btnCopyBenchMd'), 'Copy Markdown');
+    });
+
+    const dz = $('dropzone');
+    dz.addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (e) => runUpload(e.target.files));
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      runUpload(e.dataTransfer.files);
+    });
+
+    $('modeSelect').addEventListener('change', (e) => {
+      $('thresholdInput').value = e.target.value === 'ultra' ? '22.0' : '27.0';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCmd();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeAllModals();
+        return;
+      }
+      if (!inInput && e.key === ',') {
+        e.preventDefault();
+        openSettings();
+        return;
+      }
+      if (!inInput && e.key.toLowerCase() === 'f') {
+        applyFocus(!document.body.classList.contains('focus-mode'));
+      }
+    });
+
+    applyTheme(localStorage.getItem('unpacker_theme') || 'dark');
+    applyFocus(localStorage.getItem('unpacker_focus') === '1');
+    initKey();
+    loadConfig();
+    loadLibrary();
+    // Tauri v2 Frameless Window Controls
+  (function initTauriWindowControls() {
+    const tauriWin = window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow;
+    if (!tauriWin) return;
+    const appWindow = tauriWin();
+    const controls = document.getElementById('winControls');
+    if (controls) controls.style.display = 'inline-flex';
+
+    const topbar = document.querySelector('.topbar');
+    if (topbar) {
+      topbar.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('button, a, input, select, kbd')) return;
+        appWindow.startDragging();
+      });
+      topbar.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button, a, input, select, kbd')) return;
+        appWindow.toggleMaximize();
+      });
+    }
+
+    const btnMin = document.getElementById('winMin');
+    const btnMax = document.getElementById('winMax');
+    const btnClose = document.getElementById('winClose');
+    if (btnMin) btnMin.addEventListener('click', () => appWindow.minimize());
+    if (btnMax) btnMax.addEventListener('click', () => appWindow.toggleMaximize());
+    if (btnClose) btnClose.addEventListener('click', () => appWindow.close());
+  })();
+</script>
+</body>
+</html>

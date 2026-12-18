@@ -1,0 +1,27 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# User data, unpacked outputs, uploads & runtime logs
+unpacked/
+_uploads/
+.browser_profile/
+*.log
+
+# Python virtual environment & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Tauri / Rust build artifacts & compiled executables
+src-tauri/target/
+src-tauri/gen/
+*.exe
+
+# Local sample/input videos
+*.mp4
+*.mov
+*.mkv
+*.webm
